@@ -1,3 +1,6 @@
+import hashlib
+from datetime import datetime
+
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,10 +11,21 @@ from app.core.exceptions import (
     ForbiddenError,
     UnauthorizedError,
 )
-from app.core.security import create_access_token, hash_password, verify_password
+from app.core.config import settings
+from app.core.security import (
+    create_access_token,
+    create_refresh_token,
+    hash_password,
+    verify_password,
+)
+from app.models.refresh_token import RefreshToken
 from app.models.user import User, UserStatus
 from app.schemas.auth import LoginIn, RegisterIn
 from app.utils.anon_id import generate_anon_id
+
+_DUMMY_PASSWORD_HASH = hash_password(
+    "invalid-password-used-to-hide-unknown-account-timing"
+)
 
 
 async def register(db: AsyncSession, data: RegisterIn) -> User:
@@ -57,15 +71,35 @@ async def register(db: AsyncSession, data: RegisterIn) -> User:
     )
 
 
-async def login(db: AsyncSession, data: LoginIn) -> str:
+async def login(
+    db: AsyncSession, data: LoginIn
+) -> tuple[str, str, datetime]:
     user = await db.scalar(
         select(User).where(User.email_hash == hash_email(data.email))
     )
 
-    if user is None or not verify_password(data.password, user.password_hash):
+    if user is None:
+        verify_password(data.password, _DUMMY_PASSWORD_HASH)
         raise UnauthorizedError("Email atau password salah", code="INVALID_CREDENTIALS")
 
     if user.status != UserStatus.active:
         raise ForbiddenError("Akun tidak aktif", code="ACCOUNT_SUSPENDED")
 
-    return create_access_token(user.id, user.anon_id, user.role.value)
+    if not verify_password(data.password, user.password_hash):
+        raise UnauthorizedError(
+            "Email atau password salah", code="INVALID_CREDENTIALS"
+        )
+
+    access_token = create_access_token(user.id, user.anon_id, user.role.value)
+    refresh_token, refresh_expires_at = create_refresh_token(user.id)
+    refresh_hash = hashlib.sha256(refresh_token.encode()).hexdigest()
+    db.add(
+        RefreshToken(
+            user_id=user.id,
+            token_hash=refresh_hash,
+            expires_at=refresh_expires_at,
+        )
+    )
+    await db.commit()
+    await db.refresh(user)
+    return access_token, refresh_token, refresh_expires_at

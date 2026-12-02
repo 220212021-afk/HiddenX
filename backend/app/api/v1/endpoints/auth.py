@@ -21,7 +21,9 @@ async def register(data: RegisterIn, db: AsyncSession = depends_db):
 
 @router.post("/login", response_model=TokenOut)
 async def login(data: LoginIn, db: AsyncSession = depends_db):
-    token = await auth_service.login(db, data)
+    access_token, refresh_token, _ = await auth_service.login(db, data)
     return TokenOut(
-        access_token=token, expires_in=settings.access_token_expire_minutes * 60
+        access_token=access_token,
+        refresh_token=refresh_token,
+        expires_in=settings.access_token_expire_minutes * 60,
     )

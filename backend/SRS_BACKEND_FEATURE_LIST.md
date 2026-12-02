@@ -14,7 +14,7 @@ Status definitions:
 | ID | Feature | Status | What must be done |
 | --- | --- | --- | --- |
 | FR-01 | Registration | Partial | Keep encrypted email and username fields; accept registration data; generate unique Anon-ID; handle duplicate email and Anon-ID collisions; add registration integration tests. |
-| FR-02 | Login | Partial | Return access and refresh JWT. Add refresh-token persistence, password failure protection, account-status checks, and login integration tests. |
+| FR-02 | Login | Done | Login returns access and refresh JWT, persists the refresh-token hash, uses a generic credentials error to protect account enumeration, checks account status, and has integration/unit coverage. |
 | FR-03 | Logout | Missing | Add `POST /auth/logout`. Hash refresh token, revoke it, handle repeated logout, and reject reused refresh tokens. |
 | FR-04 | Refresh token | Missing | Add `POST /auth/refresh`. Validate, rotate, and revoke refresh tokens; create a new access token; store replacement linkage. |
 | FR-05 | Create post | Partial | Complete content and image validation; enforce 280 characters; distinguish normal posts, replies, and reposts; add 422 and 201 integration tests. |
@@ -49,7 +49,7 @@ Status definitions:
 | Priority | Endpoint | Status | Required work |
 | --- | --- | --- | --- |
 | P0 | `POST /api/v1/auth/register` | Partial | Route exists at `/api/v1/auth/register`; complete username field, collision handling, and tests. |
-| P0 | `POST /api/v1/auth/login` | Partial | Route exists; add refresh token and account-status behavior. |
+| P0 | `POST /api/v1/auth/login` | Done | Route issues access and refresh JWT, persists refresh-token hash, and enforces account-status checks. |
 | P0 | `POST /api/v1/auth/logout` | Missing | Implement refresh-token revocation. |
 | P0 | `POST /api/v1/auth/refresh` | Missing | Implement refresh-token validation and rotation. |
 | P0 | `POST /api/v1/posts` | Partial | Complete reply/repost-aware post creation and final response model. |
@@ -72,7 +72,7 @@ Status definitions:
 | ID | Use case | Status | Required work |
 | --- | --- | --- | --- |
 | UC-01 | Registration | Partial | Complete FR-01 validation and registration transaction. |
-| UC-02 | Login | Partial | Complete FR-02 and session issuance. |
+| UC-02 | Login | Done | Complete FR-02 and session issuance. |
 | UC-03 | Public profile and trending | Missing | Implement FR-12 and FR-13 without authenticated access. |
 | UC-04 | Create post | Partial | Complete FR-05 validation and response. |
 | UC-05 | Like/unlike | Missing | Implement FR-07. |
