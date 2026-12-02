@@ -10,8 +10,12 @@ class PostCreate(BaseModel):
 
 
 class PostOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     anon_id: str
-    content: str
+    content: str | None
     image_url: str | None
+    parent_id: int | None = None
+    repost_of_id: int | None = None
     created_at: datetime

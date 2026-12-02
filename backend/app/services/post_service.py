@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.post import Post
 from app.models.user import User
 from app.schemas.post import PostCreate, PostOut
+from app.core.exceptions import ForbiddenError, UnauthorizedError
 
 
 async def create_post(db: AsyncSession, user: User, data: PostCreate) -> PostOut:
