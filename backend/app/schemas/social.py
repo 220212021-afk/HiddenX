@@ -23,6 +23,10 @@ class FollowOut(SchemaBase):
     created_at: datetime
 
 
+class FollowStateOut(BaseModel):
+    following: bool
+
+
 class LikeOut(SchemaBase):
     user_id: int
     post_id: int

@@ -143,7 +143,7 @@ async def test_create_post_endpoint_returns_422_for_invalid_content():
 async def test_create_post_records_reply_and_repost_types():
     parent = post_row()
     original = post_row(user_id=2)
-    session = PostSession(scalar_results=[parent.id, original.id])
+    session = PostSession(scalar_results=[parent, original, None])
 
     async def override_db():
         yield session
@@ -196,14 +196,16 @@ async def test_delete_post_is_owner_only_and_idempotent():
                 )
             }
             first = await client.delete("/api/v1/posts/42", headers=headers)
+            first_deleted_at = deleted_post.deleted_at
+            first_deleted_by = deleted_post.deleted_by
             second = await client.delete("/api/v1/posts/42", headers=headers)
     finally:
         app.dependency_overrides.clear()
 
     assert first.status_code == 204
     assert second.status_code == 204
-    assert deleted_post.deleted_at is not None
-    assert deleted_post.deleted_by == session.user.id
+    assert deleted_post.deleted_at == first_deleted_at
+    assert deleted_post.deleted_by == first_deleted_by == session.user.id
     assert session.commits == 1
 
 
