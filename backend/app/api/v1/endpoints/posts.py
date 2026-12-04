@@ -17,3 +17,12 @@ async def create_post(
     current_user: User = Depends(get_current_user),
 ):
     return await post_service.create_post(db, current_user, data)
+
+
+@router.delete("/{post_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_post(
+    post_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> None:
+    await post_service.delete_post(db, current_user, post_id)

@@ -22,6 +22,12 @@ class LoginIn(BaseModel):
     password: str
 
 
+class RefreshTokenIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    refresh_token: str = Field(min_length=1)
+
+
 class TokenOut(BaseModel):
     access_token: str
     refresh_token: str
