@@ -29,6 +29,11 @@ class LikeOut(SchemaBase):
     created_at: datetime
 
 
+class LikeStateOut(BaseModel):
+    liked: bool
+    like_count: int
+
+
 class HashtagOut(SchemaBase):
     id: int
     tag: str
