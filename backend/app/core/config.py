@@ -8,7 +8,9 @@ class Settings(BaseSettings):
     encryption_key: str
     hmac_key: str
     access_token_expire_minutes: int = 30
+    refresh_token_expire_days: int = 7
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
 
 settings = Settings()

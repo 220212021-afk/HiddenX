@@ -239,6 +239,7 @@ frontend/next-env.d.ts
 AGENTS.md
 CLAUDE.md
 GEMINI.md
+AI-SKILLS.md
 .github/copilot-instructions.md
 .github/agents/
 .github/skills/
@@ -254,3 +255,7 @@ docs/agent
 
 # add compose to ignore
 compose.yaml
+
+how the eail work.md
+
+LAPORAN_PROGRES_BACKEND.md

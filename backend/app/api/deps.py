@@ -1,19 +1,19 @@
-from webbrowser import get
 import jwt
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import UnauthorizedError
+from app.core.exceptions import ForbiddenError, UnauthorizedError
 from app.core.security import decode_access_token
 from app.db.session import get_db
-from app.models.user import User, UserStatus
+from app.models.user import User, UserRole, UserStatus
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
+
 async def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ) -> User:
     if credentials is None:
         raise UnauthorizedError("token tidak ditemukan", code="TOKEN_MISSING")
@@ -30,3 +30,11 @@ async def get_current_user(
         raise UnauthorizedError("akun tidak valid", code="USER_INACTIVE")
 
     return user
+
+
+async def get_moderator(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    if current_user.role not in (UserRole.moderator, UserRole.admin):
+        raise ForbiddenError("Akses moderator diperlukan", code="MODERATOR_REQUIRED")
+    return current_user
