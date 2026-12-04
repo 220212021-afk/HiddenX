@@ -123,6 +123,15 @@ async def reply_to_post(
         parent_id=parent.id,
     )
     db.add(post)
+    if root_author.id != user.id:
+        db.add(
+            Notification(
+                recipient_id=root_author.id,
+                actor_id=user.id,
+                type=NotificationType.reply,
+                post_id=parent.id,
+            )
+        )
     await db.commit()
     await db.refresh(post)
 

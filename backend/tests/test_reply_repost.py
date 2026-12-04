@@ -37,14 +37,15 @@ def make_post(user_id=2, *, parent_id=None):
 
 
 class PostActionSession:
-    def __init__(self, user=None, scalar_results=None):
+    def __init__(self, user=None, scalar_results=None, users=None):
         self.user = user or make_user()
         self.scalar_results = list(scalar_results or [])
+        self.users = {self.user.id: self.user, **(users or {})}
         self.added = []
         self.commits = 0
 
     async def get(self, model, user_id):
-        return self.user if user_id == self.user.id else None
+        return self.users.get(user_id)
 
     async def scalar(self, statement):
         if self.scalar_results:
@@ -110,6 +111,38 @@ async def test_reply_returns_root_thread_context():
         "root_content": root.content,
         "depth": 1,
     }
+
+
+@pytest.mark.asyncio
+async def test_reply_notifies_root_author():
+    user = make_user()
+    root_author = make_user(2)
+    root = make_post(user_id=root_author.id)
+    session = PostActionSession(user, [root], {root_author.id: root_author})
+
+    async def override_db():
+        yield session
+
+    app.dependency_overrides[get_db] = override_db
+    try:
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as client:
+            response = await client.post(
+                "/api/v1/posts/42/reply",
+                json={"content": "reply"},
+                headers=auth_headers(user),
+            )
+    finally:
+        app.dependency_overrides.clear()
+
+    notifications = [
+        item for item in session.added if isinstance(item, Notification)
+    ]
+    assert response.status_code == 201
+    assert len(notifications) == 1
+    assert notifications[0].type == NotificationType.reply
+    assert notifications[0].recipient_id == root_author.id
+    assert notifications[0].actor_id == user.id
 
 
 @pytest.mark.asyncio
