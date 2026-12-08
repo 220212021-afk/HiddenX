@@ -24,10 +24,10 @@ def make_user():
     )
 
 
-def make_post(post_id, created_at):
+def make_post(post_id, created_at, user_id=2):
     return Post(
         id=post_id,
-        user_id=2,
+        user_id=user_id,
         content=f"post {post_id}",
         image_url=None,
         parent_id=None,
@@ -65,7 +65,7 @@ async def test_feed_returns_newest_posts_and_stable_offset_page():
     now = datetime.now(timezone.utc)
     session = FeedSession(
         [
-            (make_post(9, now), "anon_nine"),
+            (make_post(9, now, user_id=user.id), user.anon_id),
             (make_post(8, now), "anon_eight"),
             (make_post(7, now), "anon_seven"),
         ]
@@ -91,11 +91,17 @@ async def test_feed_returns_newest_posts_and_stable_offset_page():
 
     assert response.status_code == 200
     assert [item["id"] for item in response.json()["items"]] == [9, 8]
-    assert response.json()["items"][0]["anon_id"] == "anon_nine"
+    assert response.json()["items"][0]["anon_id"] == user.anon_id
     assert response.json()["has_more"] is True
     assert response.json()["next_offset"] == 6
-    sql = str(session.statement.compile(dialect=postgresql.dialect()))
-    assert "follows.follower_id" in sql
+    sql = str(
+        session.statement.compile(
+            dialect=postgresql.dialect(),
+            compile_kwargs={"literal_binds": True},
+        )
+    )
+    assert "posts.user_id = 1 OR posts.user_id IN (SELECT follows.followed_id" in sql
+    assert "follows.follower_id = 1" in sql
     assert "posts.deleted_at IS NULL" in sql
     assert "ORDER BY posts.created_at DESC, posts.id DESC" in sql
 

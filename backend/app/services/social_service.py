@@ -1,4 +1,4 @@
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,10 +17,14 @@ async def following_feed(
 ) -> FeedOut:
     statement = (
         select(Post, User.anon_id)
-        .join(Follow, Follow.followed_id == Post.user_id)
         .join(User, User.id == Post.user_id)
         .where(
-            Follow.follower_id == user.id,
+            or_(
+                Post.user_id == user.id,
+                Post.user_id.in_(
+                    select(Follow.followed_id).where(Follow.follower_id == user.id)
+                ),
+            ),
             Post.deleted_at.is_(None),
             User.status == UserStatus.active,
         )
