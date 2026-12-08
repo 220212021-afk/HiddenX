@@ -7,6 +7,9 @@ type TextFieldProps = {
   defaultValue?: string;
   hint?: string;
   error?: string[];
+  required?: boolean;
+  minLength?: number;
+  maxLength?: number;
 };
 
 export default function TextField({
@@ -18,6 +21,9 @@ export default function TextField({
   defaultValue,
   hint,
   error,
+  required = false,
+  minLength,
+  maxLength,
 }: TextFieldProps) {
   const hasError = error !== undefined && error.length > 0;
 
@@ -36,6 +42,9 @@ export default function TextField({
         placeholder={placeholder}
         autoComplete={autoComplete}
         defaultValue={defaultValue}
+        required={required}
+        minLength={minLength}
+        maxLength={maxLength}
         aria-invalid={hasError}
         className={`w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
           hasError ? "border-red-500" : "border-gray-300"
